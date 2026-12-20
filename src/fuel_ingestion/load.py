@@ -46,12 +46,14 @@ def load_xml(
     source: str,
     as_of: datetime,
     since: datetime | None = None,
+    file_name: str | None = None,
     schema: str = DEFAULT_SCHEMA,
 ) -> LoadResult:
     """Load one XML file into the raw tables and record the run in load_log.
 
     `as_of` is the point in time the file describes; it stops an old archive from
     overwriting a newer station description. `since` skips older declarations.
+    `file_name` is recorded in load_log (defaults to the XML file name).
     """
     with conn.cursor() as cur:
         cur.execute(
@@ -60,7 +62,7 @@ def load_xml(
                 "returning load_id",
                 schema,
             ),
-            (source, xml_path.name, as_of),
+            (source, file_name or xml_path.name, as_of),
         )
         load_id = cur.fetchone()[0]
 

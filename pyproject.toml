@@ -14,6 +14,7 @@ dependencies = [
     "requests>=2.32",
     "psycopg[binary]>=3.2",
     "python-dotenv>=1.0",
+    "tzdata>=2024.1; sys_platform == 'win32'",  # time zones (Europe/Paris) on Windows
 ]
 
 [project.optional-dependencies]

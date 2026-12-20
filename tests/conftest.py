@@ -1,28 +1,19 @@
-import os
 import uuid
 from collections.abc import Iterator
 
 import psycopg
 import pytest
-from dotenv import load_dotenv
 
+from fuel_ingestion.config import load_settings
 from fuel_ingestion.load import create_raw_schema
 
 
 @pytest.fixture
 def warehouse() -> Iterator[psycopg.Connection]:
     """Connection to the local warehouse; everything a test does is rolled back afterwards."""
-    load_dotenv()
     try:
-        conn = psycopg.connect(
-            host=os.getenv("WAREHOUSE_HOST", "127.0.0.1"),
-            port=os.getenv("POSTGRES_HOST_PORT", "5432"),
-            dbname=os.getenv("WAREHOUSE_DB", "fuel_dw"),
-            user=os.getenv("WAREHOUSE_USER", "fuel"),
-            password=os.getenv("WAREHOUSE_PASSWORD"),
-            connect_timeout=3,
-        )
-    except psycopg.OperationalError as exc:
+        conn = psycopg.connect(**load_settings().connection_kwargs())
+    except (RuntimeError, psycopg.OperationalError) as exc:
         pytest.skip(f"warehouse not reachable (start it with `docker compose up -d`): {exc}")
     try:
         yield conn
