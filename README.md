@@ -103,7 +103,7 @@ The warehouse follows a layered approach, with a star schema in the marts layer.
 
 | Layer | Role | Main tables |
 |---|---|---|
-| **raw** | Data as received — every declaration, deduplicated by primary key | `price_declarations`, `stations`, `brent_daily`, `eurusd_daily` |
+| **raw** | Data as received — every declaration, deduplicated by primary key | `price_declarations`, `stations`, `load_log`, `brent_daily`, `eurusd_daily` |
 | **staging** | Typing, cleaning, enrichment (département, region, road type) | `stg_*` |
 | **intermediate** | Business logic: actual price changes, daily reference price | `int_price_changes`, `int_station_daily_price` |
 | **marts** | Star schema and dashboard aggregates | `fct_station_daily_price`, `fct_price_change`, `fct_oil_daily`, `dim_station`, `dim_department`, `dim_fuel`, `dim_date`, `agg_*` |
@@ -136,9 +136,11 @@ The warehouse follows a layered approach, with a star schema in the marts layer.
 ## Getting started
 
 > [!IMPORTANT]
-> Only the database layer is available at this stage. Instructions will be extended as each component lands.
+> The warehouse and the ingestion are available at this stage. Instructions will be extended as each component lands.
 
-**Prerequisites:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) and Git.
+**Prerequisites:** [Docker Desktop](https://www.docker.com/products/docker-desktop/), Git and Python 3.12+.
+
+### 1. Start the warehouse
 
 ```bash
 git clone https://github.com/OussamaDRISSIELBOUZAIDI1/fuel-prices-pipeline.git
@@ -157,11 +159,35 @@ The warehouse is then reachable from the host only, on `localhost:5432`
 | `docker compose down` | Removes the container, keeps the data volume |
 | `docker compose down -v` | Removes the container **and deletes all data** |
 
+### 2. Load fuel prices
+
+```bash
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
+
+fuel-ingest instantane                 # latest price of each station (~10 s)
+fuel-ingest annee --since-days 3       # every change of the last 3 days (~3 min)
+fuel-ingest archive --year 2025        # a full past year (backfill)
+```
+
+Each run downloads the official ZIP into `data/landing/` (kept 7 days), loads it into the `raw` schema
+in a single transaction and records the run in `raw.load_log`. Running the same load twice adds nothing.
+
+### 3. Run the tests
+
+```bash
+pytest                   # unit tests, plus integration tests when the warehouse is running
+ruff check . && ruff format --check .
+```
+
+Integration tests run on a throwaway schema and are rolled back: they never touch loaded data.
+
 ## Roadmap
 
 - [x] Design: problem statement, data profiling, KPIs, dashboard mock-up, data model
 - [x] Project setup: repository, license, PostgreSQL service
-- [ ] Python ingestion (fuel prices)
+- [x] Python ingestion (fuel prices)
 - [ ] Airflow orchestration (hourly, daily, backfill)
 - [ ] dbt models, tests and snapshots
 - [ ] Oil price and exchange rate ingestion

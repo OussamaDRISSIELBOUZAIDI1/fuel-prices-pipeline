@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="ISO-8859-1" standalone="yes"?>
+<pdv_liste>
+  <!-- Current yearly-file format: ISO dates with "T", accents, a stock-out, a same-price re-declaration -->
+  <pdv id="1000007" latitude="4622100" longitude="524500" cp="01000" pop="R">
+    <adresse>AVENUE FRANCOIS PIGNIER</adresse>
+    <ville>Saint-Denis-lès-Bourg</ville>
+    <services>
+      <service>Location de véhicule</service>
+    </services>
+    <prix nom="Gazole" id="1" maj="2026-12-15T09:57:00" valeur="1.876"/>
+    <prix nom="Gazole" id="1" maj="2026-12-16T01:15:00" valeur="1.876"/>
+    <prix nom="Gazole" id="1" maj="2026-12-16T09:36:00" valeur="1.866"/>
+    <prix nom="E10" id="5" maj="2026-12-16T09:36:00" valeur="1.889"/>
+    <rupture id="2" nom="SP95" debut="2026-12-12T13:45:35" fin="" type="temporaire"/>
+  </pdv>
+  <!-- Live-feed format (space-separated dates) on a motorway station -->
+  <pdv id="49480005" latitude="4750000" longitude="-49100" cp="49480" pop="A">
+    <adresse>A11 Aire des portes d'Angers</adresse>
+    <ville>Saint-Sylvain-d'Anjou</ville>
+    <prix nom="SP98" id="6" maj="2026-12-16 06:12:53" valeur="2.269"/>
+    <prix nom="SP98" id="6" maj="2026-12-16 22:14:57" valeur="2.289"/>
+  </pdv>
+  <!-- Legacy 2007 archive format: price in thousandths, fractional seconds -->
+  <pdv id="75015001" latitude="4884000" longitude="229500" cp="75015" pop="R">
+    <adresse>12 RUE DE VAUGIRARD</adresse>
+    <ville>Paris</ville>
+    <prix nom="Gazole" id="1" maj="2007-01-04 18:43:38.841521" valeur="999"/>
+  </pdv>
+  <!-- Incomplete station: no coordinates, no city, empty price element -->
+  <pdv id="20000001" latitude="" longitude="" cp="20000" pop="R">
+    <adresse>ROUTE DU PORT</adresse>
+    <prix/>
+  </pdv>
+</pdv_liste>
