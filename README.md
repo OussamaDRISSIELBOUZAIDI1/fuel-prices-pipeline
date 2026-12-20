@@ -143,11 +143,19 @@ The warehouse follows a layered approach, with a star schema in the marts layer.
 ```bash
 git clone https://github.com/OussamaDRISSIELBOUZAIDI1/fuel-prices-pipeline.git
 cd fuel-prices-pipeline
-docker compose up -d
-docker compose ps        # fuel_postgres should be "healthy"
+cp .env.example .env     # then set your own passwords in .env
+docker compose up -d --wait
+docker compose ps        # fuel-warehouse should be "healthy"
 ```
 
-The warehouse is then reachable on `localhost:5432` (database `fuel_dw`).
+The warehouse is then reachable from the host only, on `localhost:5432`
+(database and credentials as defined in `.env`).
+
+| Command | Effect |
+|---|---|
+| `docker compose stop` | Stops the database, keeps the data |
+| `docker compose down` | Removes the container, keeps the data volume |
+| `docker compose down -v` | Removes the container **and deletes all data** |
 
 ## Roadmap
 
