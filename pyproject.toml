@@ -1,0 +1,50 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "fuel-ingestion"
+version = "0.1.0"
+description = "Ingestion of French fuel price open data into a PostgreSQL warehouse."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Oussama DRISSI EL BOUZAIDI" }]
+requires-python = ">=3.12"
+dependencies = [
+    "requests>=2.32",
+    "psycopg[binary]>=3.2",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
+
+[project.scripts]
+fuel-ingest = "fuel_ingestion.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fuel_ingestion"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "integration: tests that need a running PostgreSQL warehouse",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",  # pycodestyle
+    "F",       # pyflakes
+    "I",       # import sorting
+    "B",       # common bugs
+    "UP",      # modern Python syntax
+    "SIM",     # simplifications
+]

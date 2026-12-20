@@ -4,10 +4,15 @@ data/
 *.xml
 *.parquet
 
-# Python environment
+# Python environment and tool caches
 .venv/
 __pycache__/
 *.pyc
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
 
 # Secrets and local configuration
 .env
