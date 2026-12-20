@@ -3,6 +3,8 @@ data/
 *.zip
 *.xml
 *.parquet
+# ...except small hand-written test fixtures
+!tests/fixtures/*.xml
 
 # Python environment and tool caches
 .venv/
