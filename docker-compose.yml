@@ -1,0 +1,21 @@
+# Step 1: database only. Airflow will be added in a later step.
+services:
+  postgres:
+    image: postgres:16                 # pinned official image, for reproducible builds
+    container_name: fuel_postgres
+    environment:
+      POSTGRES_USER: postgres          # superuser, only used for initialization
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"                    # exposes the database to the host (DBeaver, dashboard)
+    volumes:
+      - pgdata:/var/lib/postgresql/data                                    # data survives container restarts
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro  # creates databases on first start
+    healthcheck:                       # tells Docker when the database is ready to accept queries
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pgdata:

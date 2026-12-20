@@ -1,0 +1,9 @@
+# Store text files with LF line endings: they run inside Linux containers.
+* text=auto eol=lf
+
+# Binary files: never converted
+*.pdf binary
+*.png binary
+*.xls binary
+*.zip binary
+*.parquet binary

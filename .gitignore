@@ -1,0 +1,33 @@
+# Data: never versioned (large, can be re-downloaded at any time)
+data/
+*.zip
+*.xml
+*.parquet
+
+# Python environment
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets and local configuration
+.env
+
+# dbt artifacts
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+dbt/.user.yml
+
+# Evidence artifacts
+dashboard/.evidence/
+dashboard/build/
+dashboard/node_modules/
+
+# Design report: kept local for now, to be published later
+rapport/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
