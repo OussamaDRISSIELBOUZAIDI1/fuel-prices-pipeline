@@ -12,10 +12,6 @@ An end-to-end data engineering project that ingests, historizes and validates th
 by every major fuel station in France, and turns them into an analytical dashboard on the French retail fuel market:
 **price levels, territorial differences, price dynamics and the link with crude oil prices.**
 
-> [!NOTE]
-> This project is under active development. The design phase is complete and the pipeline is being built
-> incrementally — see the [roadmap](#roadmap).
-
 ---
 
 ## Table of contents
@@ -74,14 +70,15 @@ flowchart LR
         D[Python<br/>ingestion]
         E[(PostgreSQL<br/>raw → staging → marts)]
         F[dbt<br/>models & tests]
-        G[Parquet<br/>export]
+        G[Evidence.dev<br/>sources & build]
         H{{Apache Airflow<br/>orchestration}}
     end
 
-    I[Evidence.dev<br/>static dashboard]
+    I[Static dashboard<br/>public hosting]
 
-    A & B & C --> D --> E --> F --> E
-    E --> G --> I
+    A & B & C --> D --> E
+    F <--> E
+    E -- read-only on marts --> G --> I
     H -. schedules .-> D & F & G
 ```
 
@@ -119,8 +116,10 @@ The warehouse follows a layered approach, with a star schema in the marts layer.
 | **Two collection paths: hourly + daily** | The live feed gives freshness but misses intraday changes; the yearly file gives completeness one day later. |
 | **Idempotent loads** | Primary key `(station, fuel, timestamp)`: re-running a load never creates duplicates, and both paths merge safely (verified: identical timestamps across sources). |
 | **Streaming XML parsing** | Yearly files reach ~400 MB; they are parsed element by element instead of being loaded in memory. |
-| **Keep re-declarations in raw** | Unchanged re-declarations are noise for price dynamics but signal for transparency indicators. |
-| **Parquet as the pipeline–dashboard contract** | The public dashboard cannot reach a local database; aggregated Parquet files are small, typed and decoupled from the warehouse. |
+| **Keep re-declarations in raw** | Unchanged re-declarations are noise for price dynamics but signal for data freshness indicators. |
+| **Business logic in dbt, not in the dashboard** | Every indicator is computed once in the warehouse; the dashboard only reads the `marts` schema, which acts as the contract between pipeline and dashboard. |
+| **Least-privilege access** | The dashboard connects with a dedicated read-only role limited to the `marts` schema. |
+| **Static dashboard built locally** | Evidence queries the warehouse at build time and ships a static site with embedded data, so the public site never needs access to the database. Trade-off of a local warehouse: the build runs on the host, scheduled by Airflow. |
 
 ## Tech stack
 
@@ -158,7 +157,7 @@ The warehouse is then reachable on `localhost:5432` (database `fuel_dw`).
 - [ ] Airflow orchestration (hourly, daily, backfill)
 - [ ] dbt models, tests and snapshots
 - [ ] Oil price and exchange rate ingestion
-- [ ] Parquet export and Evidence dashboard
+- [ ] Evidence dashboard (read-only access, static build, public hosting)
 - [ ] CI with GitHub Actions (lint, unit tests, dbt build)
 
 ## License and attribution
