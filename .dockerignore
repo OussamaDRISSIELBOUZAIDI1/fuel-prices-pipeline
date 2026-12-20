@@ -1,0 +1,15 @@
+# Only what the image needs (pyproject.toml, README.md, LICENSE, src/) is copied.
+# Everything else stays out of the build context, secrets first.
+.env
+.git
+.venv
+data
+rapport
+dags
+tests
+dbt
+dashboard
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.ruff_cache
