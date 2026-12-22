@@ -113,7 +113,7 @@ The warehouse follows a layered approach, with a star schema in the marts layer.
 | Decision | Rationale |
 |---|---|
 | **Source files over the official API** | Only the files carry price history; the API also labels Paris local time as UTC. |
-| **Two collection paths: hourly + daily** | The live feed gives freshness but misses intraday changes; the yearly file gives completeness one day later. |
+| **Two collection paths: every 10 min + daily** | The live feed gives freshness (polled at its own publication rhythm, about every 10 min) but only shows the current price, so a station changing twice between two runs is partly missed; the yearly file gives completeness one day later. |
 | **Idempotent loads** | Primary key `(station, fuel, timestamp)`: re-running a load never creates duplicates, and both paths merge safely (verified: identical timestamps across sources). |
 | **Streaming XML parsing** | Yearly files reach ~400 MB; they are parsed element by element instead of being loaded in memory. |
 | **Keep re-declarations in raw** | Unchanged re-declarations are noise for price dynamics but signal for data freshness indicators. |

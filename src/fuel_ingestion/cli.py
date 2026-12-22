@@ -1,6 +1,6 @@
 """Command line entry point, used by hand and by Airflow.
 
-fuel-ingest instantane                 # latest prices (hourly)
+fuel-ingest instantane                 # latest prices (every 10 min)
 fuel-ingest annee --since-days 3       # every change of the last 3 days (daily reconciliation)
 fuel-ingest archive --year 2025        # a full past year (backfill)
 """
