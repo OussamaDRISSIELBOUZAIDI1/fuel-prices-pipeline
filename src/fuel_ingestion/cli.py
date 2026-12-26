@@ -5,6 +5,7 @@ fuel-ingest annee --resume             # every change since the last yearly load
 fuel-ingest annee --since-days 3       # every change of the last 3 days
 fuel-ingest archive --year 2025        # a full past year (backfill)
 """
+
 import argparse
 import logging
 import tempfile
@@ -60,6 +61,7 @@ def resume_since(last: datetime | None, now: datetime) -> datetime | None:
     since = last.replace(hour=0, minute=0, second=0, microsecond=0) - RESUME_MARGIN
     return max(since, start_of_year)
 
+
 def run(
     source: Source,
     settings: Settings,
@@ -101,6 +103,7 @@ def run(
     purge_landing(landing_dir, settings.landing_retention_days)
     return result
 
+
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="fuel-ingest", description="Load French fuel prices into the warehouse."
@@ -139,6 +142,6 @@ def main(argv: list[str] | None = None) -> None:
         result.stations_read,
     )
 
+
 if __name__ == "__main__":
     main()
-
