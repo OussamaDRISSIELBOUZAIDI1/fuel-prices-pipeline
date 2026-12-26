@@ -82,12 +82,12 @@ flowchart LR
     H -. schedules .-> D & F & G
 ```
 
-| Pipeline | Schedule | Purpose |
-|---|---|---|
-| Live collection | Hourly | Latest prices from the live feed (freshness) |
-| Daily reconciliation | Daily, 06:15 | Every price change of the previous days from the yearly file (completeness) |
-| Oil & exchange rates | Daily | Brent price and EUR/USD rate |
-| Backfill | Manual, once | Historical archives |
+| Pipeline | Airflow DAG | Schedule | Purpose |
+|---|---|---|---|
+| Live collection | `fuel_live` | Every 10 min | Latest prices from the live feed (freshness) |
+| Daily reconciliation | `fuel_daily` | Daily, 06:15 (Paris) | Every price change since the last successful load, from the yearly file (completeness) |
+| Oil & exchange rates | *planned* | Daily | Brent price and EUR/USD rate |
+| Backfill | *planned* | Manual | Historical archives |
 
 ## Data sources
 
@@ -113,7 +113,9 @@ The warehouse follows a layered approach, with a star schema in the marts layer.
 | Decision | Rationale |
 |---|---|
 | **Source files over the official API** | Only the files carry price history; the API also labels Paris local time as UTC. |
-| **Two collection paths: hourly + daily** | The live feed gives freshness but misses intraday changes; the yearly file gives completeness one day later. |
+| **Two collection paths: every 10 min + daily** | The live feed gives freshness (polled at its own publication rhythm, about every 10 min) but only shows the current price, so a station changing twice between two runs is partly missed; the yearly file gives completeness one day later. |
+| **Self-healing daily load** | `fuel_daily` resumes from the last successful load minus a one-day lookback window, so a missed day or an outage is caught up on the next run without duplicates. Transient errors (network, source not yet published) are retried by Airflow. |
+| **Orchestration separate from logic** | DAGs only call the ingestion package (`fuel_ingestion.cli.run`): the same code runs in Airflow, from the command line and in tests. |
 | **Idempotent loads** | Primary key `(station, fuel, timestamp)`: re-running a load never creates duplicates, and both paths merge safely (verified: identical timestamps across sources). |
 | **Streaming XML parsing** | Yearly files reach ~400 MB; they are parsed element by element instead of being loaded in memory. |
 | **Keep re-declarations in raw** | Unchanged re-declarations are noise for price dynamics but signal for data freshness indicators. |
@@ -136,7 +138,7 @@ The warehouse follows a layered approach, with a star schema in the marts layer.
 ## Getting started
 
 > [!IMPORTANT]
-> The warehouse and the ingestion are available at this stage. Instructions will be extended as each component lands.
+> The warehouse, the ingestion and the Airflow orchestration are available at this stage. Instructions will be extended as each component lands.
 
 **Prerequisites:** [Docker Desktop](https://www.docker.com/products/docker-desktop/), Git and Python 3.12+.
 
@@ -174,7 +176,26 @@ fuel-ingest archive --year 2025        # a full past year (backfill)
 Each run downloads the official ZIP into `data/landing/` (kept 7 days), loads it into the `raw` schema
 in a single transaction and records the run in `raw.load_log`. Running the same load twice adds nothing.
 
-### 3. Run the tests
+### 3. Run the pipeline with Airflow
+
+The same `docker compose up -d --wait` also starts Airflow. Open [http://localhost:8080](http://localhost:8080)
+and sign in with the admin account defined in `.env`. Two DAGs run on their own:
+
+| DAG | Schedule | What it does |
+|---|---|---|
+| `fuel_live` | every 10 min | loads the latest price of each station |
+| `fuel_daily` | 06:15 (Paris) | catches up every declaration since the last successful load |
+
+<!-- Screenshot: Airflow grid view with several days of successful runs -->
+<!-- ![Airflow grid view](docs/images/airflow-grid.png) -->
+
+Each task returns its load summary (declarations read and inserted), visible in the task's XCom tab;
+every run is also recorded in `raw.load_log`. The `fuel-ingest` commands above remain available for manual runs.
+
+> [!NOTE]
+> Airflow and the warehouse are bound to `127.0.0.1`: nothing is exposed outside your machine.
+
+### 4. Run the tests
 
 ```bash
 pytest                   # unit tests, plus integration tests when the warehouse is running
@@ -188,7 +209,8 @@ Integration tests run on a throwaway schema and are rolled back: they never touc
 - [x] Design: problem statement, data profiling, KPIs, dashboard mock-up, data model
 - [x] Project setup: repository, license, PostgreSQL service
 - [x] Python ingestion (fuel prices)
-- [ ] Airflow orchestration (hourly, daily, backfill)
+- [x] Airflow orchestration (live collection every 10 min, self-healing daily reconciliation)
+- [ ] Backfill DAG for past years
 - [ ] dbt models, tests and snapshots
 - [ ] Oil price and exchange rate ingestion
 - [ ] Evidence dashboard (read-only access, static build, public hosting)

@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from psycopg import sql
 
-from fuel_ingestion.load import create_raw_schema, load_xml
+from fuel_ingestion.load import create_raw_schema, last_as_of, load_xml
 
 pytestmark = pytest.mark.integration
 
@@ -100,3 +100,23 @@ def test_an_older_file_never_overwrites_a_newer_station_description(warehouse, r
 
     _load(warehouse, raw_schema, as_of=datetime(2026, 12, 21))  # a newer file does update it
     assert _fetch(warehouse, city_query, raw_schema) == [("Saint-Denis-lès-Bourg",)]
+
+
+def test_last_as_of_is_none_before_any_load(warehouse, raw_schema):
+    assert last_as_of(warehouse, "annee", raw_schema) is None
+
+
+def test_last_as_of_is_the_most_recent_load_of_that_source_only(warehouse, raw_schema):
+    load_xml(warehouse, SAMPLE, source="annee", as_of=datetime(2026, 12, 20), schema=raw_schema)
+    load_xml(warehouse, SAMPLE, source="annee", as_of=datetime(2026, 12, 21), schema=raw_schema)
+    load_xml(warehouse, SAMPLE, source="instantane", as_of=datetime(2026, 12, 22), schema=raw_schema)
+
+    assert last_as_of(warehouse, "annee", raw_schema) == datetime(2026, 12, 21)
+
+
+def test_last_as_of_takes_the_most_recent_of_several_sources(warehouse, raw_schema):
+    # The bookmark of the daily reconciliation looks at yearly loads and archive loads together.
+    load_xml(warehouse, SAMPLE, source="annee", as_of=datetime(2025, 12, 31), schema=raw_schema)
+    load_xml(warehouse, SAMPLE, source="archive", as_of=datetime(2026, 1, 1), schema=raw_schema)
+
+    assert last_as_of(warehouse, ["annee", "archive"], raw_schema) == datetime(2026, 1, 1)
