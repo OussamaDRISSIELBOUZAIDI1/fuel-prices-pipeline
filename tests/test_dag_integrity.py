@@ -25,10 +25,10 @@ def test_dags_import_without_errors(dagbag):
 
 
 def test_expected_dags_are_defined(dagbag):
-    assert {"fuel_live"} <= set(dagbag.dag_ids)
+    assert {"fuel_live", "fuel_daily"} <= set(dagbag.dag_ids)
 
 
-@pytest.mark.parametrize("dag_id", ["fuel_live"])
+@pytest.mark.parametrize("dag_id", ["fuel_live", "fuel_daily"])
 def test_dag_conventions(dagbag, dag_id):
     dag = dagbag.get_dag(dag_id)
     assert dag.catchup is False
@@ -42,4 +42,10 @@ def test_dag_conventions(dagbag, dag_id):
 def test_live_dag_runs_every_10_minutes_in_paris_time(dagbag):
     timetable = dagbag.get_dag("fuel_live").timetable
     assert timetable.expression == "*/10 * * * *"
+    assert str(timetable.timezone) == "Europe/Paris"
+
+
+def test_daily_dag_runs_after_the_source_publication(dagbag):
+    timetable = dagbag.get_dag("fuel_daily").timetable
+    assert timetable.expression == "15 6 * * *"
     assert str(timetable.timezone) == "Europe/Paris"

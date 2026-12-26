@@ -7,6 +7,7 @@ These functions never commit: the caller owns the transaction, so a load is
 all-or-nothing and tests can roll everything back.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from importlib import resources
@@ -37,6 +38,20 @@ def create_raw_schema(conn: psycopg.Connection, schema: str = DEFAULT_SCHEMA) ->
     """Create the raw schema and its tables if they do not exist yet."""
     ddl = resources.files("fuel_ingestion").joinpath("sql/raw_schema.sql").read_text(encoding="utf-8")
     conn.execute(_query(ddl, schema))
+
+
+def last_as_of(
+    conn: psycopg.Connection, sources: str | Sequence[str], schema: str = DEFAULT_SCHEMA
+) -> datetime | None:
+    """Freshness of the most recent successful load of the given source(s), or None if never loaded.
+
+    Failed loads are rolled back, so they never appear in load_log and cannot move this mark.
+    """
+    names = [sources] if isinstance(sources, str) else list(sources)
+    row = conn.execute(
+        _query("select max(as_of) from {schema}.load_log where source = any(%s)", schema), (names,)
+    ).fetchone()
+    return row[0]
 
 
 def load_xml(
